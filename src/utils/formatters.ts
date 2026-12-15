@@ -106,12 +106,20 @@ export function formatModelName(rawName: string): string {
 export function abbreviateFishStyle(dirPath: string): string {
   const sep = dirPath.includes("/") ? "/" : "\\";
   const parts = dirPath.split(sep);
+  let lastSegmentIndex = parts.length - 1;
+  while (lastSegmentIndex > 0 && parts[lastSegmentIndex] === "") {
+    lastSegmentIndex--;
+  }
   return parts
     .map((part, index) => {
-      if (index === parts.length - 1) {
+      if (index === lastSegmentIndex) {
         return part;
       }
-      if (part === "~" || part === "") {
+      if (
+        part === "~" ||
+        part === "" ||
+        (index === 0 && /^[A-Za-z]:$/.test(part))
+      ) {
         return part;
       }
       // Like fish, keep the dot of a hidden directory: ".config" -> ".c"
@@ -145,8 +153,16 @@ export function formatExactTokenCount(tokens: number): string {
 }
 
 export function formatBurnRate(rate: number | null | undefined): string {
-  if (rate === null || rate === undefined || rate <= 0) return "";
-  return rate < 1 ? `${(rate * 100).toFixed(0)}c/h` : `$${rate.toFixed(2)}/h`;
+  if (
+    rate === null ||
+    rate === undefined ||
+    !Number.isFinite(rate) ||
+    rate <= 0
+  ) {
+    return "";
+  }
+  const cents = Math.round(rate * 100);
+  return cents < 100 ? `${cents}c/h` : `$${rate.toFixed(2)}/h`;
 }
 
 function isSeparator(char: string | undefined): boolean {
