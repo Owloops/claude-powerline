@@ -31,7 +31,7 @@ The interactive wizard walks you through theme, style, font, segment, and budget
 /powerline
 ```
 
-The wizard writes `~/.claude/claude-powerline.json` and updates your `settings.json` automatically. Run `/powerline` again any time to reconfigure.
+The wizard writes `~/.claude/claude-powerline.json` and updates your `settings.json` automatically. Run `/powerline` again any time to reconfigure, or use quick arguments (e.g., `/powerline hide weekly`, `/powerline show cacheTimer`, `/powerline theme nord`) to modify existing configurations directly without rerunning the full wizard.
 
 ### Manual Setup
 

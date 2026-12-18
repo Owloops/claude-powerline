@@ -12,7 +12,13 @@ allowed-tools:
 
 # Claude Powerline Setup Wizard
 
-You are running an interactive setup wizard to configure the claude-powerline statusline for Claude Code. Follow these steps in order, using AskUserQuestion for each decision point.
+You are running an interactive setup wizard to configure the claude-powerline statusline for Claude Code.
+
+## Quick Mode Arguments
+
+If arguments are passed when invoking `/powerline` (e.g. `/powerline hide weekly`, `/powerline show cacheTimer`, `/powerline theme nord`), do not run the interactive wizard. Instead, read `~/.claude/claude-powerline.json` (or create a default one if missing), update the specified setting or segment directly, write it back, and print the updated section as text. Valid segments: `directory`, `git`, `model`, `session`, `today`, `month`, `block`, `weekly`, `version`, `tmux`, `sessionId`, `context`, `metrics`, `agent`, `thinking`, `cacheTimer`, `outputStyle`. Reject unknown segments or actions with a clear error message listing valid segments.
+
+If no arguments are provided, follow the interactive setup wizard steps below in order, using AskUserQuestion for each decision point.
 
 ## Important Notes
 
