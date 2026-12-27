@@ -1,7 +1,7 @@
 {
   "_meta": {
     "source": "https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json",
-    "updated": "2026-12-20",
+    "updated": "2026-12-27",
     "currency": "USD",
     "unit": "per_million_tokens"
   },
@@ -252,5 +252,21 @@
     "cache_write_5m": 10,
     "cache_write_1h": 16,
     "cache_read": 0.2
+  },
+  "claude-opus-5-6": {
+    "name": "claude-opus-5-6",
+    "input": 4,
+    "output": 20,
+    "cache_write_5m": 5,
+    "cache_write_1h": 8,
+    "cache_read": 0.2
+  },
+  "claude-sonnet-5-6": {
+    "name": "claude-sonnet-5-6",
+    "input": 2,
+    "output": 10,
+    "cache_write_5m": 2.5,
+    "cache_write_1h": 4,
+    "cache_read": 0.1
   }
 }
