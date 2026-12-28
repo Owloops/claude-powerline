@@ -34,6 +34,23 @@ interface EntryUsage {
   };
 }
 
+// Gateway and cloud spellings of an id, e.g. "anthropic/claude-4.7-opus-20260416"
+// or "us.anthropic.claude-opus-4-7". Minor versions are one or two digits,
+// so a date is never read as one.
+const MODEL_ID_PATTERN =
+  /^(?:(?:[a-z-]+\.)?anthropic[./])?claude-(?:(?<family>[a-z]+)-(?<major>\d)(?:[.-](?<minor>\d{1,2}))?|(?<oldMajor>\d)(?:[.-](?<oldMinor>\d{1,2}))?-(?<oldFamily>[a-z]+))(?:-\d{8})?$/;
+
+// The pricing table's spelling of a model id: claude-<family>-<major>[-<minor>].
+function tableModelId(modelId: string): string | undefined {
+  const groups = MODEL_ID_PATTERN.exec(modelId)?.groups;
+  if (!groups) return undefined;
+
+  const family = groups.family ?? groups.oldFamily;
+  const major = groups.major ?? groups.oldMajor;
+  const minor = groups.minor ?? groups.oldMinor;
+  return `claude-${family}-${major}${minor ? `-${minor}` : ""}`;
+}
+
 const OFFLINE_PRICING_DATA: Record<string, ModelPricing> = {
   "claude-haiku-4-5-20251001": {
     name: "Claude Haiku 4.5",
@@ -388,6 +405,12 @@ export class PricingService {
         return pricing;
       }
     }
+
+    const tableId = tableModelId(lowerModelId);
+    if (tableId && allPricing[tableId]) {
+      return allPricing[tableId];
+    }
+
     const patterns = [
       {
         pattern: ["opus-4-6", "claude-opus-4-6"],

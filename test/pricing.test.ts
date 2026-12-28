@@ -189,3 +189,36 @@ describe("PricingService.getCurrentPricing concurrency", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 });
+
+describe("PricingService model id spellings", () => {
+  const table = require("../pricing.json") as Record<string, ModelPricing>;
+
+  beforeEach(() => {
+    jest.spyOn(PricingService, "getCurrentPricing").mockResolvedValue(table);
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  test.each([
+    ["anthropic/claude-opus-4.7", "claude-opus-4-7"],
+    ["anthropic/claude-4.7-opus-20260416", "claude-opus-4-7"],
+    ["anthropic/claude-fable-5.1", "claude-fable-5-1"],
+    ["anthropic/claude-sonnet-5", "claude-sonnet-5"],
+    ["us.anthropic.claude-opus-4-7", "claude-opus-4-7"],
+    ["anthropic.claude-haiku-5-5", "claude-haiku-5-5"],
+  ])("prices %s as %s", async (modelId, tableId) => {
+    expect(await PricingService.getModelPricing(modelId)).toBe(table[tableId]);
+  });
+
+  // Without a table row of their own, these keep the family fallback.
+  test.each([
+    ["anthropic/claude-opus-4", "claude-opus-4-20250514"],
+    ["anthropic/claude-opus-5.9", "claude-opus-4-20250514"],
+    ["anthropic/claude-sonnet-5-10", "claude-sonnet-4-5-20250929"],
+    ["my-gateway/opus", "claude-opus-4-20250514"],
+  ])("leaves %s on the fallback", async (modelId, tableId) => {
+    expect(await PricingService.getModelPricing(modelId)).toBe(table[tableId]);
+  });
+});
