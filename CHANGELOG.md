@@ -1,3 +1,12 @@
+## [1.34.1](https://github.com/Owloops/claude-powerline/compare/v1.34.0...v1.34.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* **formatters:** preserve Windows drive letters and trailing slashes in fish paths and avoid 100c/h burn rate ([5c4a991](https://github.com/Owloops/claude-powerline/commit/5c4a9913bf455285b37d66a2f5f0331702c85c6b))
+* **pricing:** price prefixed model ids as the model they name ([2338b4f](https://github.com/Owloops/claude-powerline/commit/2338b4f1c5924df1abfb589546a1537063e774e3))
+* **pricing:** price unknown models as the newest of their family ([08b8191](https://github.com/Owloops/claude-powerline/commit/08b8191a2f3311d3c27de7c8d45db48e71a61b38)), closes [#169](https://github.com/Owloops/claude-powerline/issues/169)
+
 # [1.34.0](https://github.com/Owloops/claude-powerline/compare/v1.33.0...v1.34.0) (2026-11-28)
 
 
