@@ -40,15 +40,44 @@ interface EntryUsage {
 const MODEL_ID_PATTERN =
   /^(?:(?:[a-z-]+\.)?anthropic[./])?claude-(?:(?<family>[a-z]+)-(?<major>\d)(?:[.-](?<minor>\d{1,2}))?|(?<oldMajor>\d)(?:[.-](?<oldMinor>\d{1,2}))?-(?<oldFamily>[a-z]+))(?:-\d{8})?$/;
 
+function parseModelId(
+  modelId: string,
+): { family: string; major: string; minor?: string } | undefined {
+  const groups = MODEL_ID_PATTERN.exec(modelId)?.groups;
+  const family = groups?.family ?? groups?.oldFamily;
+  const major = groups?.major ?? groups?.oldMajor;
+  if (!family || !major) return undefined;
+  return { family, major, minor: groups?.minor ?? groups?.oldMinor };
+}
+
 // The pricing table's spelling of a model id: claude-<family>-<major>[-<minor>].
 function tableModelId(modelId: string): string | undefined {
-  const groups = MODEL_ID_PATTERN.exec(modelId)?.groups;
-  if (!groups) return undefined;
+  const parsed = parseModelId(modelId);
+  if (!parsed) return undefined;
 
-  const family = groups.family ?? groups.oldFamily;
-  const major = groups.major ?? groups.oldMajor;
-  const minor = groups.minor ?? groups.oldMinor;
+  const { family, major, minor } = parsed;
   return `claude-${family}-${major}${minor ? `-${minor}` : ""}`;
+}
+
+// The newest model of each family in a pricing table, so a release without a
+// row yet is priced like its latest sibling. Rows the pattern cannot read,
+// such as "claude-mythos-preview", are left out.
+function newestModelByFamily(
+  allPricing: Record<string, ModelPricing>,
+): Map<string, { version: number; pricing: ModelPricing }> {
+  const newest = new Map<string, { version: number; pricing: ModelPricing }>();
+  for (const [id, pricing] of Object.entries(allPricing)) {
+    const parsed = parseModelId(id.toLowerCase());
+    if (!parsed) continue;
+
+    // Majors are one digit and minors at most two, so 5.10 ranks above 5.5.
+    const version = Number(parsed.major) * 100 + Number(parsed.minor ?? 0);
+    const current = newest.get(parsed.family);
+    if (!current || version > current.version) {
+      newest.set(parsed.family, { version, pricing });
+    }
+  }
+  return newest;
 }
 
 const OFFLINE_PRICING_DATA: Record<string, ModelPricing> = {
@@ -444,9 +473,6 @@ export class PricingService {
         pattern: ["haiku-4.5", "4-5-haiku", "haiku-4-5"],
         fallback: "claude-haiku-4-5-20251001",
       },
-      { pattern: ["haiku"], fallback: "claude-haiku-4-5-20251001" },
-      { pattern: ["opus"], fallback: "claude-opus-4-20250514" },
-      { pattern: ["sonnet"], fallback: "claude-sonnet-4-5-20250929" },
     ];
 
     for (const { pattern, fallback } of patterns) {
@@ -454,6 +480,12 @@ export class PricingService {
         if (allPricing[fallback]) {
           return allPricing[fallback];
         }
+      }
+    }
+
+    for (const [family, { pricing }] of newestModelByFamily(allPricing)) {
+      if (lowerModelId.includes(family)) {
+        return pricing;
       }
     }
 

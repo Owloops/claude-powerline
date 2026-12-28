@@ -212,13 +212,69 @@ describe("PricingService model id spellings", () => {
     expect(await PricingService.getModelPricing(modelId)).toBe(table[tableId]);
   });
 
-  // Without a table row of their own, these keep the family fallback.
+  // Ids with a row, or a version the fallbacks name, keep their price.
   test.each([
+    ["claude-opus-4-20250514", "claude-opus-4-20250514"],
+    ["claude-opus-4-1", "claude-opus-4-1"],
+    ["claude-sonnet-4-5-20250929", "claude-sonnet-4-5-20250929"],
+    ["claude-haiku-4-5", "claude-haiku-4-5"],
     ["anthropic/claude-opus-4", "claude-opus-4-20250514"],
-    ["anthropic/claude-opus-5.9", "claude-opus-4-20250514"],
-    ["anthropic/claude-sonnet-5-10", "claude-sonnet-4-5-20250929"],
-    ["my-gateway/opus", "claude-opus-4-20250514"],
-  ])("leaves %s on the fallback", async (modelId, tableId) => {
+    ["claude-opus-4-9", "claude-opus-4-20250514"],
+  ])("keeps %s on %s", async (modelId, tableId) => {
     expect(await PricingService.getModelPricing(modelId)).toBe(table[tableId]);
+  });
+});
+
+describe("PricingService family fallback", () => {
+  // A fixed set of rows, so the weekly pricing update cannot move the newest.
+  const table = require("../pricing.json") as Record<string, ModelPricing>;
+  const pricing = Object.fromEntries(
+    [
+      "claude-opus-4-20250514",
+      "claude-opus-5-5",
+      "claude-opus-4-8",
+      "claude-sonnet-4-5-20250929",
+      "claude-sonnet-5-5",
+      "claude-haiku-4-5-20251001",
+      "claude-haiku-5-5",
+      "claude-fable-5-2",
+      "claude-mythos-preview",
+    ].map((id) => [id, table[id]!]),
+  );
+
+  beforeEach(() => {
+    jest.spyOn(PricingService, "getCurrentPricing").mockResolvedValue(pricing);
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  // Without a row of their own, these take the newest model of their family.
+  test.each([
+    ["anthropic/claude-opus-5.9", "claude-opus-5-5"],
+    ["claude-opus-6-20270301", "claude-opus-5-5"],
+    ["anthropic/claude-sonnet-5-10", "claude-sonnet-5-5"],
+    ["claude-haiku-6", "claude-haiku-5-5"],
+    ["my-gateway/opus", "claude-opus-5-5"],
+    ["anthropic/claude-fable-6", "claude-fable-5-2"],
+    ["claude-zephyr-1", "claude-sonnet-4-5-20250929"],
+  ])("prices unknown %s as %s", async (modelId, tableId) => {
+    expect(await PricingService.getModelPricing(modelId)).toBe(
+      pricing[tableId],
+    );
+  });
+
+  test("ranks versions as numbers and never reads a date as one", async () => {
+    const versions = {
+      "claude-opus-5-10": table["claude-opus-5-5"]!,
+      "claude-opus-5-9": table["claude-opus-4-7"]!,
+      "claude-opus-4-20250514": table["claude-opus-4-20250514"]!,
+    };
+    jest.spyOn(PricingService, "getCurrentPricing").mockResolvedValue(versions);
+
+    expect(await PricingService.getModelPricing("claude-opus-7-ranking")).toBe(
+      versions["claude-opus-5-10"],
+    );
   });
 });
