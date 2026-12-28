@@ -1,6 +1,8 @@
 import {
+  abbreviateFishStyle,
   collapseHome,
   filledCells,
+  formatBurnRate,
   formatDuration,
   formatExactTokenCount,
   formatModelName,
@@ -280,5 +282,25 @@ describe("filledCells", () => {
     expect(filledCells(110, 10)).toBe(10);
     expect(filledCells(-10, 10)).toBe(0);
     expect(filledCells(NaN, 10)).toBe(0);
+  });
+});
+
+describe("abbreviateFishStyle", () => {
+  it("preserves Windows drive letters and final directories before trailing slashes", () => {
+    expect(abbreviateFishStyle("C:\\Users\\alice\\projects\\app")).toBe(
+      "C:\\U\\a\\p\\app",
+    );
+    expect(abbreviateFishStyle("/Users/alice/projects/app/")).toBe(
+      "/U/a/p/app/",
+    );
+  });
+});
+
+describe("formatBurnRate", () => {
+  it("switches to dollar formatting when rounding reaches 100 cents and ignores non-finite values", () => {
+    expect(formatBurnRate(0.996)).toBe("$1.00/h");
+    expect(formatBurnRate(0.994)).toBe("99c/h");
+    expect(formatBurnRate(Number.POSITIVE_INFINITY)).toBe("");
+    expect(formatBurnRate(Number.NaN)).toBe("");
   });
 });
